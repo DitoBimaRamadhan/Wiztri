@@ -11,6 +11,7 @@ Disk usage analyzer untuk Windows. Membaca `$MFT` (NTFS) secara mentah untuk sca
 - **Treemap squarified** — visualisasi proporsi ukuran; warna per ekstensi utk file, drill-down folder + tombol kembali ke akar; klik baris/warna untuk menelusuri.
 - **Tabel ukuran** — kolom Size / Allocated, persentase, bar ukuran; **sortable** (klik header Name/Size/Allocated); expand/collapse folder.
 - **Menu konteks** — klik kanan (baris/treemap): *Open in Explorer*, *Copy path*.
+- **Export CSV** — tombol Export (header ala WizTree: path/size/alloc/counts).
 - **Dropdown drive** — pilih drive A:–Z: tanpa mengetik.
 - **Buka di Explorer** — tombol ↔� per baris membuka folder/file di Windows Explorer.
 - **Penanda** — folder tersembunyi/sistem, symlink/junction, error akses.

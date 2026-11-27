@@ -1,7 +1,7 @@
 // Wiztri — Electron main process
 // Mode scan: coba wiztri-scan.exe (MFT, cepat, butuh admin) -> jika gagal, fallback walk Node (Win32).
 'use strict';
-const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -514,6 +514,42 @@ ipcMain.handle('files-all', async (evt, root, offset, limit, q, metric) => {
   const start = Math.max(0, offset | 0);
   const lim = Math.min(1000, Math.max(1, (limit | 0) || 500));
   return { total: all.length, rows: all.slice(start, start + lim) };
+});
+
+ipcMain.handle('export-csv', async (evt, root) => {
+  if (!trustedSender(evt)) return { ok: false, error: 'untrusted' };
+  const base = normDrive(root || '');
+  const node = await fullNodeFor(base);
+  if (!node) return { ok: false, error: 'no_data' };
+  const cntMemo = new Map();
+  const counts = (n) => {
+    if (cntMemo.has(n)) return cntMemo.get(n);
+    let f = 0, d = 0;
+    for (const c of n.children || []) {
+      if (Array.isArray(c.children)) { d++; const cc = counts(c); f += cc.f; d += cc.d; }
+      else f++;
+    }
+    const r = { f, d }; cntMemo.set(n, r); return r;
+  };
+  const lines = ['File Name,Size,Allocated,Modified,Attributes,Files,Folders'];
+  const escCsv = (s) => '"' + String(s).replace(/"/g, '""') + '"';
+  const walk = (n, parent) => {
+    const p = n.path || (parent ? parent + '\\' + n.name : n.name);
+    const isDir = Array.isArray(n.children);
+    const c = isDir ? counts(n) : { f: 0, d: 0 };
+    lines.push(escCsv(p) + ',' + (n.size || 0) + ',' + (n.alloc ?? n.size ?? 0) + ',,,' + c.f + ',' + c.d);
+    if (isDir) for (const ch of n.children) walk(ch, p);
+  };
+  walk(node, null);
+  const csv = lines.join('\r\n');
+  const r = await dialog.showSaveDialog(win, {
+    title: 'Export CSV',
+    defaultPath: (path.basename(base) || 'disk') + '.csv',
+    filters: [{ name: 'CSV', extensions: ['csv'] }],
+  });
+  if (r.canceled || !r.filePath) return { ok: false };
+  try { fs.writeFileSync(r.filePath, '﻿' + csv, 'utf8'); return { ok: true, path: r.filePath }; }
+  catch (e) { return { ok: false, error: String(e) }; }
 });
 
 ipcMain.handle('open-path', (evt, target) => {

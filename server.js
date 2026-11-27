@@ -106,6 +106,49 @@ http.createServer(async (req, res) => {
     }
     return;
   }
+  // Export CSV ala WizTree (header + per path: path, size, alloc, mod, attr, files, folders)
+  if (u.pathname === '/api/export') {
+    const root = u.searchParams.get('root') || '';
+    if (!/^[A-Za-z]:[\\\/]/.test(root)) {
+      res.writeHead(400, { 'Content-Type': 'text/plain' });
+      res.end('root harus drive lokal (mis. C:\\...)');
+      return;
+    }
+    res.on('error', () => {});
+    try {
+      const t = await scan(root);
+      if (res.destroyed) return;
+      // Hitung jumlah file/folder turunan (memo) utk kolom Files/Folders.
+      const cntMemo = new Map();
+      const counts = (n) => {
+        if (cntMemo.has(n)) return cntMemo.get(n);
+        let f = 0, d = 0;
+        for (const c of n.children || []) {
+          if (Array.isArray(c.children)) { d++; const cc = counts(c); f += cc.f; d += cc.d; }
+          else f++;
+        }
+        cntMemo.set(n, { f, d });
+        return cntMemo.get(n);
+      };
+      const lines = ['File Name,Size,Allocated,Modified,Attributes,Files,Folders'];
+      const escCsv = (s) => '"' + String(s).replace(/"/g, '""') + '"';
+      const walk = (n, parent) => {
+        const p = n.path || (parent ? parent + '\\' + n.name : n.name);
+        const isDir = Array.isArray(n.children);
+        const c = isDir ? counts(n) : { f: 0, d: 0 };
+        lines.push(escCsv(p) + ',' + (n.size || 0) + ',' + (n.alloc ?? n.size ?? 0) + ',,,' + c.f + ',' + c.d);
+        if (isDir) for (const ch of n.children) walk(ch, p);
+      };
+      walk(t, null);
+      res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="wiztri.csv"', 'Cache-Control': 'no-store' });
+      res.end(lines.join('\r\n'));
+    } catch (e) {
+      if (res.destroyed) return;
+      res.writeHead(500, { 'Content-Type': 'text/plain' });
+      res.end('export failed');
+    }
+    return;
+  }
   // static
   let p;
   try { p = decodeURIComponent(u.pathname); } catch { res.writeHead(400); res.end('bad request'); return; }

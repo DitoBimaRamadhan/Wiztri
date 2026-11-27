@@ -610,6 +610,24 @@
       } finally { if (tok === scanToken.current) { setBusy(false); setProg(null); } }
     }
 
+    // Export CSV ala WizTree (Electron: dialog save; web: unduh blob).
+    const doExport = async () => {
+      try {
+        if (W && W.exportCsv) {
+          const r = await W.exportCsv(root);
+          setNote(r && r.ok ? ('Exported: ' + (r.path || '')) : ('Export failed: ' + ((r && r.error) || '')));
+        } else {
+          const resp = await fetch('/api/export?root=' + encodeURIComponent(root));
+          if (!resp.ok) throw new Error('export failed');
+          const blob = await resp.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = url; a.download = 'wiztri.csv';
+          document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+          setNote('Exported wiztri.csv');
+        }
+      } catch (e) { setNote('Export failed: ' + String(e)); }
+    };
+
     // Muat anak folder secara malas (lazy) lewat scan(path) — hanya saat dibuka.
     async function ensureChildren(n) {
       if (!n || n.dir !== true || n._loaded || n._loading) return;
@@ -701,6 +719,7 @@
                    onChange="${e => setRoot(e.target.value)}"
                    onKeyDown="${e => { if (e.key === 'Enter') run(root); }}"/>
             <button className="btn" disabled="${busy}" onClick="${() => run(root)}">${busy ? html`<span className="spin"></span> Scanning…` : 'Scan'}</button>
+            <button className="btn" onClick="${() => doExport()}" title="Export CSV (ala WizTree)" aria-label="Export CSV">Export</button>
             <div className="metric" role="group" aria-label="Metric">
               <button className="${metric === 'size' ? 'on' : ''}" onClick="${() => setMetric('size')}">Size</button>
               <button className="${metric === 'alloc' ? 'on' : ''}" onClick="${() => setMetric('alloc')}">Allocated</button>

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.6 — unreleased
+### Fitur baru (paritas WizTree)
+- **Export CSV** — tombol Export di bilah alat; format header senada WizTree (`File Name,Size,Allocated,Modified,Attributes,Files,Folders`). Electron: dialog simpan; mode web: unduh `wiztri.csv`.
+- **devtools/compare/** — harness perbandingan angka Wiztri vs WizTree (MFT) + `analyze.py`; verifikasi Size fallback Node ≡ WizTree (0 mismatch murni di d:\Website). Allocated perlu mode MFT (admin).
+
 ## 0.3.5 — 2026-11-27
 ### UI/UX Redesain (Neon Compact & Profesional)
 - **Palet Neon** — `#05080F` (bg), aksen `--accent-teal` (#00F5FF) & `--accent-electric` (#7000FF).

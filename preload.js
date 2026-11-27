@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('wiztri', {
   isAdmin: () => ipcRenderer.invoke('is-admin'),
   relaunchAdmin: () => ipcRenderer.invoke('relaunch-admin'),
   filesAll: (root, offset, limit, q, metric) => ipcRenderer.invoke('files-all', root, offset, limit, q, metric),
+  exportCsv: (root) => ipcRenderer.invoke('export-csv', root),
   // Kembalikan fungsi unsub.
   onProgress: (cb) => {
     const handler = (_e, data) => cb(data);
