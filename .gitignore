@@ -9,6 +9,7 @@ rust-scanner/.cargo/
 
 # artefak & log
 *.log
+devtools/compare/out/
 bench/*.img
 rust-scanner/fake.img
 rust-scanner/scan_out.json
