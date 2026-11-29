@@ -141,7 +141,7 @@ http.createServer(async (req, res) => {
       };
       walk(t, null);
       res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="wiztri.csv"', 'Cache-Control': 'no-store' });
-      res.end(lines.join('\r\n'));
+      res.end('﻿' + lines.join('\r\n')); // BOM agar Excel membaca UTF-8 (samakan dgn main.js)
     } catch (e) {
       if (res.destroyed) return;
       res.writeHead(500, { 'Content-Type': 'text/plain' });

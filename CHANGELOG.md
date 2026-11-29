@@ -4,6 +4,11 @@
 ### Fitur baru (paritas WizTree)
 - **Export CSV** — tombol Export di bilah alat; format header senada WizTree (`File Name,Size,Allocated,Modified,Attributes,Files,Folders`). Electron: dialog simpan; mode web: unduh `wiztri.csv`.
 - **devtools/compare/** — harness perbandingan angka Wiztri vs WizTree (MFT) + `analyze.py`; verifikasi Size fallback Node ≡ WizTree (0 mismatch murni di d:\Website). Allocated perlu mode MFT (admin).
+### Perbaikan audit (ronde 3)
+- **Fix cache basi** — rescan akar kini membuang subtree cache lama (data lama tidak bocor ke `All Files`/ekspansi). Tombol **Scan** memaksa rescan (`force`), lewatkan cache — cegah "Scan" pada akar sama mengembalikan slice basi selamanya.
+- **Keamanan** — `relaunch-admin` memakai path absolut `powershell.exe` (System32), cegah pancingan fake powershell di cwd yang berjalan elevated. CSP diperketat: `object-src 'none'; base-uri 'none'; frame-ancestors 'none'`.
+- **Konsistensi** — export CSV mode web kini menyertakan BOM (samakan dgn Electron) agar Excel membaca UTF-8.
+- **Robust** — guard `squarify` terhadap geometri 0 (jendela ciut) → cegah NaN/Inf. Export CSV menyertakan peringatan bila tree dipotong (depth>128 / batas respon 64MB), tidak lagi senyap.
 
 ## 0.3.5 — 2026-11-27
 ### UI/UX Redesain (Neon Compact & Profesional)

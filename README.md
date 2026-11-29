@@ -16,7 +16,7 @@ Disk usage analyzer untuk Windows. Membaca `$MFT` (NTFS) secara mentah untuk sca
 - **Buka di Explorer** — tombol ↔� per baris membuka folder/file di Windows Explorer.
 - **Penanda** — folder tersembunyi/sistem, symlink/junction, error akses.
 - **Live progress** — jumlah item saat memindai (mode MFT & fallback Node).
-- **Lazy loading** — tree penuh di-cache di proses utama; UI memuat anak folder sesuai kebutuhan, sehingga drive dengan jutaan file (mis. `C:\`) tetap responsif saat menyusuri folder.
+- **Lazy loading** — tree penuh di-cache di proses utama; UI memuat anak folder sesuai kebutuhan, sehingga drive dengan jutaan file (mis. `C:\`) tetap responsif saat menyusuri folder. Tombol **Scan** memaksa rescan ulang (lewatkan cache) agar data selalu segar.
 - Offline, tanpa CDN font, UI gelap berbahasa Indonesia.
 
 ## Arsitektur

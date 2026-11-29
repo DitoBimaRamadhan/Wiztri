@@ -292,9 +292,13 @@ ipcMain.handle('scan', async (_evt, root, opts) => {
   // agar data >2000 anak tetap tampil. Root scan default: slice capped cepat.
   // Normalisasi ketat: hanya boolean `true` dianggap full (cegah truthy sembarang).
   const full = !!(opts && opts.full === true);
+  // `force` (dari tombol Scan renderer): paksa rescan ulang, lewati cache —
+  // cegah "Scan" pada akar yang sama mengembalikan slice basi tanpa pernah
+  // membaca ulang disk.
+  const force = !!(opts && opts.force === true);
   // Validasi: hanya jalur drive lokal (cegah UNC/SSRF & path di luar drive).
   if (!/^[A-Za-z]:([\\\/]|$)/.test(base)) return { name: base, path: base, size: 0, alloc: 0, dir: true, children: [], error: 'invalid_root' };
-  const fromCache = full ? null : sliceFromCache(base);
+  const fromCache = full || force ? null : sliceFromCache(base);
   if (fromCache) return fromCache;
 
   const runScan = async () => {
@@ -332,8 +336,18 @@ ipcMain.handle('scan', async (_evt, root, opts) => {
   };
 
   const fullTree = await enqueue(runScan);
+  if (!full) {
+    // Rescan non-penuh: buang entri cache pada/berakar di bawah `base` (data
+    // lama basi). Leluhur & saudara tetap bertahan agar cache lintas-folder
+    // utuh — jangan menimpa pohon induk saat scan subfolder.
+    const bb = base.toLowerCase().replace(/[\\\/]+$/, '');
+    for (const k of [...treeCache.keys()]) {
+      const kb = k.toLowerCase().replace(/[\\\/]+$/, '');
+      if (kb === bb || kb.startsWith(bb + '\\')) treeCache.delete(k);
+    }
+  }
+  filesCache.clear();            // scan apa pun -> snapshot "All Files" lama basi
   cacheSet(base, fullTree);
-  filesCache.clear(); // rescan -> snapshot "All Files" lama basi, bangun ulang
   return makeSlice(fullTree, full);
 });
 
@@ -409,9 +423,12 @@ ipcMain.handle('relaunch-admin', (evt) => {
   if (!trustedSender(evt)) return { ok: false };
   try {
     const args = app.isPackaged ? '' : __dirname;
+    // Path ABSOLUT powershell (bukan 'powershell.exe' relatif) — cegah
+    // fake powershell.exe di cwd mengeksekusi kode elevated (UAC).
+    const psExe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
     const script = `Start-Process -FilePath '${process.execPath.replace(/'/g, "''")}' -ArgumentList '${args.replace(/'/g, "''")}' -Verb RunAs`;
     const encoded = Buffer.from(script, 'utf16le').toString('base64');
-    const c = spawn('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-EncodedCommand', encoded],
+    const c = spawn(psExe, ['-NoProfile', '-WindowStyle', 'Hidden', '-EncodedCommand', encoded],
       { windowsHide: true, detached: true, stdio: 'ignore' });
     c.unref();
     // Sesi non-admin ditutup sebentar lagi; UAC prompt muncul di proses baru.
@@ -548,7 +565,13 @@ ipcMain.handle('export-csv', async (evt, root) => {
     filters: [{ name: 'CSV', extensions: ['csv'] }],
   });
   if (r.canceled || !r.filePath) return { ok: false };
-  try { fs.writeFileSync(r.filePath, '﻿' + csv, 'utf8'); return { ok: true, path: r.filePath }; }
+  try {
+    fs.writeFileSync(r.filePath, '﻿' + csv, 'utf8');
+    // Server MFT memotong pada depth>128 atau budget 64MB -> beri tahu pemakai
+    // bahwa CSV bisa tidak lengkap (jangan senyap).
+    const truncated = node.note && String(node.note).includes('depth_truncated');
+    return { ok: true, path: r.filePath, warning: truncated ? 'Tree dipotong (depth>128 / batas respon); data mungkin tidak lengkap' : undefined };
+  }
   catch (e) { return { ok: false, error: String(e) }; }
 });
 
